@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>上海四天三夜 — 互動導航地圖 (莫蘭迪舒適風格)</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <style>
+        @page {
+            size: A4;
+            margin: 10mm 10mm;
+            background-color: #f5f6f8;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Arial, 'Apple LiGothic Medium', 'Microsoft JhengHei', sans-serif;
+            background-color: #eeeae6;
+            color: #55504c;
+            font-size: 16px;
+            line-height: 1.7;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 16px;
+            border-radius: 0;
+            box-shadow: none;
+        }
+        @media (min-width: 600px) {
+            body { font-size: 15px; }
+            .container {
+                margin: 20px auto;
+                padding: 25px;
+                border-radius: 12px;
+                box-shadow: 0 4px 15px rgba(85, 80, 76, 0.04);
+            }
+        }
+        header {
+            text-align: center;
+            border-bottom: 2px solid #c2b8b2; /* 莫蘭迪土灰 */
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+        header h1 {
+            color: #8c7b70;
+            margin: 0 0 8px 0;
+            font-size: 22px;
+            letter-spacing: 0.5px;
+        }
+        header p {
+            margin: 0;
+            color: #a3968e;
+            font-size: 15px;
+        }
+        .tip-box {
+            background-color: #f0f4f1;
+            border-left: 4px solid #8fa89b;
+            padding: 13px 15px;
+            margin-bottom: 25px;
+            border-radius: 0 6px 6px 0;
+            font-size: 14px;
+            color: #5b6660;
+        }
+        
+        /* 模擬地圖大區塊布局 */
+        .map-dashboard {
+            border: 1px solid #d9d2cc;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 30px;
+            background: #faf9f7;
+            position: relative;
+        }
+        .map-header {
+            background: #737980; /* 莫蘭迪鐵灰藍 */
+            color: #ffffff;
+            padding: 12px 15px;
+            font-weight: bold;
+            font-size: 11pt;
+            display: table;
+            width: 100%;
+            letter-spacing: 0.5px;
+        }
+        .map-header-cell {
+            display: table-cell;
+            vertical-align: middle;
+        }
+        
+        /* 仿地圖視覺化引導 */
+        .map-visual-container {
+            padding: 12px;
+            background: #ffffff;
+            border-bottom: 1px solid #eae5e1;
+            text-align: center;
+        }
+        .map-zone-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+        .map-zone-row {
+            display: contents;
+        }
+        .map-zone {
+            display: block;
+            background: #ffffff;
+            border: 2px dashed #dbd5d0;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: left;
+        }
+        @media (min-width: 520px) {
+            .map-zone-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        /* 莫蘭迪分區柔和配色 */
+        .map-zone.active-d1 { border-color: #9ab2c9; background: #f2f6fa; } /* 霧藍 */
+        .map-zone.active-d2 { border-color: #d1b49e; background: #faf6f2; } /* 駝粉 */
+        .map-zone.active-d3 { border-color: #9cbda8; background: #f3f7f5; } /* 灰綠 */
+        .map-zone.active-d4 { border-color: #b0a4c4; background: #f7f5fa; } /* 藕紫 */
+        
+        .zone-title {
+            font-weight: bold;
+            font-size: 15px;
+            margin-bottom: 8px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #f0eae6;
+        }
+        .zone-title.d1 { color: #6b849c; }
+        .zone-title.d2 { color: #a8866d; }
+        .zone-title.d3 { color: #688c75; }
+        .zone-title.d4 { color: #7f7194; }
+        
+        .zone-item {
+            font-size: 13px;
+            margin: 5px 0;
+            padding-left: 12px;
+            position: relative;
+            color: #6e6762;
+        }
+        .zone-item::before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+            color: #bfaea4;
+        }
+        
+        /* 行程流水線樣式 */
+        .day-section {
+            margin-bottom: 25px;
+            page-break-inside: avoid;
+        }
+        .day-title {
+            font-size: 15px;
+            font-weight: bold;
+            padding: 14px 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+            transition: opacity 0.2s ease;
+            line-height: 1.4;
+            gap: 8px;
+        }
+        .day-title:hover {
+            opacity: 0.9;
+        }
+        .day-title::after {
+            content: "🕒 摺疊";
+            font-size: 12px;
+            font-weight: normal;
+            background: rgba(255, 255, 255, 0.25);
+            padding: 3px 9px;
+            border-radius: 12px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .day-section.collapsed .day-title::after {
+            content: "👁️ 展開";
+        }
+        .day-section.collapsed .timeline {
+            display: none;
+        }
+        
+        /* 天數背景莫蘭迪色 */
+        .day1-bg { background-color: #8da6bd; } /* 舒適霧藍 */
+        .day2-bg { background-color: #c7a78f; } /* 舒適駝粉 */
+        .day3-bg { background-color: #8fa89b; } /* 舒適灰綠 */
+        .day4-bg { background-color: #a195b8; } /* 舒適藕紫 */
+        
+        .timeline {
+            border-left: 2px solid #e6dfda;
+            margin-left: 18px;
+            padding-left: 18px;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .timeline-item {
+            position: relative;
+            margin-bottom: 18px;
+            background: #ffffff;
+            padding: 12px 15px;
+            border: 1px solid #ede8e4;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.01);
+        }
+        .timeline-item::before {
+            content: "";
+            position: absolute;
+            left: -26px;
+            top: 16px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #dbd5d0;
+            z-index: 2;
+        }
+        .day1 .timeline-item::before { border-color: #8da6bd; }
+        .day2 .timeline-item::before { border-color: #c7a78f; }
+        .day3 .timeline-item::before { border-color: #8fa89b; }
+        .day4 .timeline-item::before { border-color: #a195b8; }
+        
+        .time-tag {
+            font-weight: bold;
+            color: #9c8e85;
+            font-size: 13px;
+            margin-bottom: 5px;
+            letter-spacing: 0.5px;
+        }
+        .spot-name {
+            font-size: 17px;
+            font-weight: bold;
+            color: #474340;
+            margin-bottom: 6px;
+        }
+        .spot-desc {
+            font-size: 14px;
+            color: #7a716a;
+            margin-bottom: 12px;
+        }
+        .queue-badge {
+            background-color: #f5f0eb;
+            color: #8c7565;
+            border: 1px solid #e3dac3;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+        
+        /* 導航按鈕樣式 */
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 5px;
+        }
+        .btn-cell {
+            flex: 1;
+        }
+        .nav-btn {
+            display: block;
+            text-align: center;
+            padding: 10px 4px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            color: #ffffff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+            transition: background-color 0.2s ease;
+        }
+        /* 按鈕也全面改為低飽和柔和色系 */
+        .btn-google { background-color: #9cb4cc; } 
+        .btn-google:hover { background-color: #8da6bd; }
+
+        .hours-tag {
+            font-size: 12px;
+            color: #688c75;
+            background: #f3f7f5;
+            border: 1px solid #c8dcd0;
+            border-radius: 12px;
+            padding: 2px 10px;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 13px;
+            color: #a3968e;
+            margin-top: 35px;
+            border-top: 1px solid #e8e2dd;
+            padding-top: 15px;
+        }
+        .back-btn {
+            display: inline-block;
+            margin-bottom: 18px;
+            text-decoration: none;
+            color: #8c7b70;
+            font-size: 14px;
+            padding: 6px 14px;
+            border: 1.5px solid #c2b8b2;
+            border-radius: 20px;
+            transition: background-color 0.18s ease;
+        }
+        .back-btn:hover {
+            background-color: #f0ece8;
+        }
+    
+        /* ── 互動地圖／細節樣式 ── */
+        .map-zone.wide { grid-column: 1 / -1; }
+
+        .vbp-badge {
+            font-size: 11px;
+            font-weight: bold;
+            color: #8c5f4d;
+            background: #f8ece6;
+            border: 1px solid #e8cfc3;
+            border-radius: 10px;
+            padding: 1px 8px;
+            margin-left: 4px;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+        .info-list {
+            margin: 0 0 12px 0;
+            padding: 8px 10px;
+            background: #faf9f7;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #6e6762;
+        }
+        .info-row { display: flex; gap: 8px; margin: 3px 0; line-height: 1.55; }
+        .info-k { flex: 0 0 62px; font-weight: bold; color: #9c8e85; }
+        .info-v { flex: 1; }
+        .spot-label {
+            font-size: 13px;
+            font-weight: bold;
+            color: #6e6762;
+            margin: 12px 0 2px;
+        }
+        .addr {
+            font-size: 12.5px;
+            color: #7a716a;
+            margin: 2px 0 6px;
+            word-break: break-word;
+        }
+        .addr-en { color: #a3968e; font-size: 12px; }
+        .spot-hours { font-size: 12.5px; color: #7a716a; margin: 2px 0 6px; }
+        .shop-tips { margin: 0 0 12px 0; background: #fbf6f1; border: 1px solid #eadfd5; border-radius: 6px; font-size: 13px; color: #6e6762; }
+        .shop-tips summary { cursor: pointer; padding: 7px 10px; font-weight: bold; color: #8c5f4d; list-style: none; }
+        .shop-tips summary::-webkit-details-marker { display: none; }
+        .shop-tips summary::after { content: "＋"; float: right; color: #b5a9a2; }
+        .shop-tips[open] summary::after { content: "－"; }
+        .shop-tips ul { margin: 0; padding: 0 10px 8px 26px; }
+        .shop-tips li { margin: 6px 0; line-height: 1.55; }
+        .shop-when { margin-left: 6px; font-size: 11.5px; color: #8c5f4d; background: #f3e4d9; border-radius: 8px; padding: 0 7px; white-space: nowrap; }
+        .shop-btns { display: flex; gap: 6px; margin-top: 5px; }
+        .shop-btn { font-size: 12px; color: #fff; text-decoration: none; padding: 3px 12px; border-radius: 12px; }
+        .shop-note { margin: 0 10px 10px; padding-top: 6px; border-top: 1px dashed #e3d6ca; font-size: 12px; color: #a3968e; line-height: 1.55; }
+        .fab-map {
+            position: fixed; right: 16px; bottom: 20px; z-index: 1000;
+            display: flex; align-items: center; gap: 6px;
+            padding: 11px 16px; border: none; border-radius: 999px;
+            background: #8c7b70; color: #fff; font-size: 14px; font-weight: bold;
+            font-family: inherit; cursor: pointer;
+            box-shadow: 0 4px 14px rgba(85, 80, 76, 0.35);
+            opacity: 0; transform: translateY(12px); pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease;
+        }
+        .fab-map.show { opacity: 1; transform: none; pointer-events: auto; }
+        .fab-map:hover { background: #6f6157; }
+        #trip-map { height: 460px; width: 100%; background: #e9e5e1; z-index: 0; }
+        @media (max-width: 600px) { #trip-map { height: 380px; } }
+        .route-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; background: #ffffff; border-bottom: 1px solid #eae5e1; }
+        .route-chip {
+            font: inherit; font-size: 12.5px; padding: 4px 10px; cursor: pointer;
+            color: #6e6762; background: #ffffff; border: 1.5px solid #d9d2cc; border-radius: 14px;
+        }
+        .route-chip.active { color: #ffffff; border-color: transparent; }
+        .route-hint { padding: 8px 12px; font-size: 12px; color: #a3968e; background: #faf9f7; }
+        .map-fail { padding: 40px 16px; text-align: center; color: #a3968e; }
+        .pin {
+            width: 26px; height: 26px; border-radius: 50%; color: #ffffff; font-size: 12px; font-weight: bold;
+            display: flex; align-items: center; justify-content: center;
+            border: 2px solid #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,0.35); cursor: pointer;
+            white-space: nowrap;
+        }
+        .pin.wide { width: auto; min-width: 26px; padding: 0 6px; border-radius: 13px; }
+        .pin.dot { width: 18px; height: 18px; font-size: 10px; background: #ffffff !important; border-width: 2px; border-style: solid; }
+        .pin.pulse { animation: pinpulse 0.6s ease 3; }
+        @keyframes pinpulse { 50% { transform: scale(1.5); } }
+        .route-arrow { font-size: 11px; line-height: 11px; text-align: center; text-shadow: 0 0 2px #fff, 0 0 2px #fff; }
+        .maplink { margin-left: 8px; font-size: 12px; font-weight: normal; color: #7a8fa3; text-decoration: none; border-bottom: 1px dotted #9cb4cc; }
+        .timeline-item.flash { animation: itemflash 1.8s ease; }
+        @keyframes itemflash { 0%, 60% { background: #fff6d6; box-shadow: 0 0 0 3px #e6c76a; } 100% { background: #ffffff; box-shadow: none; } }
+        .toggle-bar { display: flex; gap: 8px; margin: 0 0 18px; }
+        .toggle-btn {
+            flex: 1;
+            font: inherit;
+            font-size: 14px;
+            padding: 8px 6px;
+            color: #8c7b70;
+            background: #ffffff;
+            border: 1.5px solid #c2b8b2;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: background-color 0.18s ease;
+        }
+        .toggle-btn:hover { background-color: #f0ece8; }
+        .checklist {
+            background: #fbf6f1;
+            border: 1px solid #ecdccf;
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-bottom: 25px;
+            font-size: 14px;
+            color: #6e5f55;
+        }
+        .checklist h3 { margin: 0 0 8px; font-size: 15px; color: #a8866d; }
+        .checklist ul { margin: 0; padding-left: 20px; }
+        .checklist li { margin: 4px 0; }
+        /* ── 方案分隔 ── */
+        .plan-divider { margin: 4px 0 14px; padding: 8px 12px; border-radius: 6px; font-size: 14px; font-weight: bold; line-height: 1.5; border: 1.5px dashed; }
+        .plan-divider small { display: block; font-weight: normal; font-size: 12.5px; opacity: 0.85; }
+        .plan-a { color: #688c75; background: #f3f7f5; border-color: #9cbda8; }
+        .plan-b { color: #7f7194; background: #f7f5fa; border-color: #b0a4c4; }
+        .plan-both { color: #8c7b70; background: #faf9f7; border-color: #c2b8b2; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="../index.html" class="back-btn">← 返回所有行程</a>
+    <header>
+        <h1>🇨🇳 上海 × 外灘美食 — 互動導航面板</h1>
+        <p>12/5 – 12/8　4天3夜 馬拉松週末 × IP 血拚 × 老洋房 (舒適柔和版)</p>
+    </header>
+
+    <div class="tip-box">
+        <b>💡 行程導航貼心叮嚀：</b> 每個地點都附上 Google Map 按鈕，點開即可搜尋與導航；多選一的餐廳已全部列出各自的按鈕，臨時點對應的即可。<b>⚠️ 12/6 (日) 為上海馬拉松，早上有交通管制，請以步行為主；Day 2 有方案 A / B 兩條路線可選，Day 3 下午也依方案調整。</b>12/5 外灘源聖誕市集需先預購實名門票；12/7 11:50 敘敦煌午宴已訂位，請準時抵達；豫園園林需 16:00 前入園。點擊下方各天標題可「摺疊/展開」內容。
+    </div>
+
+    <div class="checklist">
+        <h3>✈️ 航班 ＆ 住宿 ＆ 訂位</h3>
+        <ul>
+            <li><b>去程：</b>12/5 (六) CI501｜08:45 桃園 T2 ➔ 10:50 浦東 T1</li>
+            <li><b>回程：</b>12/8 (二) CI202｜16:15 上海 ➔ 18:20 台北</li>
+            <li><b>住宿：</b>如家精選酒店（上海外灘南京路步行街店）</li>
+            <li><b>已訂位：</b>12/7 (一) 11:50 上海・敘敦煌午宴（虹口區東大名路 999 號 3 樓 水星中庭 01-02）</li>
+        </ul>
+    </div>
+
+    <div class="checklist">
+        <h3>📝 出發前「必先預約與準備」清單</h3>
+        <ul>
+            <li><b>外灘源暖冬聖誕市集（立即購票）：</b>微信搜尋小程式「外灘源」或「洛克外灘源」，實名預購 12/5 (六) 晚間場門票。</li>
+            <li><b>週日 Local Tour（出發前 3–5 天）：</b>上 Klook / Trip.com / KKday 預訂。方案 A 搜「上海法租界老洋房建築導覽」（挑 09:30 / 10:00 場）；方案 B 搜「上海包車一日遊」（備註 10:00 飯店出發、朱家角＋武康路）。</li>
+            <li><b>吉伊卡哇旗艦店（出發前 1–2 天確認）：</b>查微信小程式「chiikawa官方」或小紅書，確認當天是否需線上取號。</li>
+            <li><b>支付與地鐵（台灣出發前完成）：</b>下載支付寶、微信並綁定台灣信用卡；於支付寶「出行」開通「上海公共交通乘車碼」。</li>
+            <li><b>熱門餐廳取號（用餐前 1 小時）：</b>老吉士、人和館、陶陶居用「大眾點評 App」線上取號。</li>
+        </ul>
+    </div>
+
+    <div class="checklist">
+        <h3>⚖️ 週日（Day 2）方案決策比較</h3>
+        <ul>
+            <li><b>🏛️ 方案 A：老洋房文史導覽＋市區經典線</b><br>特色：09:30 專業領隊帶走武康路、思南公館百年洋房（3 小時）➔ 下午逛安福路買手店 ➔ 傍晚豫園夜景。<br>適合：想深度聽老洋房故事、愛逛潮流街區、全地鐵不塞車。</li>
+            <li><b>🛶 方案 B：包車一日遊線（朱家角水鄉＋武康路）</b><br>特色：10:00 飯店專車出發 ➔ 朱家角古鎮搖櫓船 ➔ 15:30 專車送達武康路看夕陽梧桐 ➔ 晚間新天地。<br>適合：想一次收集水鄉古鎮與洋房、不想轉車、避開馬拉松交管最省力。</li>
+        </ul>
+    </div>
+
+    <div class="map-dashboard" id="trip-map-card">
+        <div class="map-header">
+            <div class="map-header-cell">🗺️ 上海 4 天路線地圖（實驗版）</div>
+        </div>
+        <div class="route-chips" id="route-chips"></div>
+        <div id="trip-map"></div>
+        <div class="route-hint">圓點內的數字＝當天行程順序（顏色＝第幾天，虛線箭頭＝移動方向）；空心小點＝同一時段的備選地點。Day 2 兩個方案各有獨立路線，用上方按鈕切換（「全部」預設顯示方案 A）。<b>點圓點會自動展開並跳到下方對應的行程說明。</b>標點位置為地標或商圈的概略位置（飯店與餐廳並非精確門牌），實際導航請用各行程下方的 Google Map 按鈕。</div>
+    </div>
+
+    <div class="toggle-bar">
+        <button type="button" class="toggle-btn" onclick="toggleAll(false)">👁️ 全部展開</button>
+        <button type="button" class="toggle-btn" onclick="toggleAll(true)">🕒 全部收合</button>
+    </div>
+
+    <div class="day-section day1 collapsed" id="day1">
+        <div class="day-title day1-bg" onclick="toggleDay('day1')">📌 DAY 1：12/5 (六) 抵達上海・南京東路 IP 速逛 ＆ 外灘聖誕市集【浦東、南京東路、外灘】</div>
+        <div class="timeline">
+            <div class="timeline-item" id="day1-i1">
+                <div class="time-tag">10:50 - 14:30 <a href="#trip-map" class="maplink" data-item="day1-i1" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🛬 抵達浦東機場 T1 ＆ 前往飯店寄放行李</div>
+                <div class="spot-desc">10:50 抵達浦東 T1 後，搭磁浮列車轉地鐵 2 號線至南京東路站，步行至飯店寄放行李，接著就近吃午餐。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">10:50 抵達 ➔ 寄放行李 ➔ 午餐 ➔ 14:30 開始逛街</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">浦東 T1 ➔ 磁浮列車 ➔ 地鐵 2 號線 ➔ 南京東路站，再步行至飯店。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">出發前請先在支付寶「出行」開通「上海公共交通乘車碼」，地鐵可直接掃碼搭乘。</span></div>
+                </div>
+                <div class="spot-label">🛬 浦東國際機場 T1</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E4%B8%8A%E6%B5%B7%E6%B5%A6%E4%B8%9C%E5%9B%BD%E9%99%85%E6%9C%BA%E5%9C%BA%20T1%E8%88%AA%E7%AB%99%E6%A5%BC" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">🏨 住宿：如家精選酒店（上海外灘南京路步行街店）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%A6%82%E5%AE%B6%E7%B2%BE%E9%80%89%E9%85%92%E5%BA%97%20%E4%B8%8A%E6%B5%B7%E5%A4%96%E6%BB%A9%E5%8D%97%E4%BA%AC%E8%B7%AF%E6%AD%A5%E8%A1%8C%E8%A1%97%E5%BA%97" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="timeline-item" id="day1-i2">
+                <div class="time-tag">寄放行李後 - 14:30 <a href="#trip-map" class="maplink" data-item="day1-i2" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🥟 南京東路周邊午餐（3 選 1）</div>
+                <div class="spot-desc">從飯店出發就近吃一頓上海味：米其林推薦的蟹粉小籠、百年老字號麵店，或經典本幫菜。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">寄放行李後 – 14:30</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">三間皆在南京東路周邊，步行或短程計程車即可。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">①萊萊小籠：米其林推薦蟹粉小籠。②德興館：百年老字號，燜蹄麵、爆魚麵。③人和館：經典本幫紅燒肉、蟹粉撈飯；熱門餐廳請用「大眾點評 App」於用餐前 1 小時線上取號。</span></div>
+                </div>
+                <div class="spot-label">① 萊萊小籠（米其林推薦蟹粉小籠）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E8%8E%B1%E8%8E%B1%E5%B0%8F%E7%AC%BC%20%E4%B8%8A%E6%B5%B7%20%E5%8D%97%E4%BA%AC%E4%B8%9C%E8%B7%AF" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 德興館（百年老字號燜蹄麵、爆魚麵）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%BE%B7%E5%85%B4%E9%A6%86%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">③ 人和館（經典本幫紅燒肉、蟹粉撈飯）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E4%BA%BA%E5%92%8C%E9%A6%86%20%E4%B8%8A%E6%B5%B7%20%E6%9C%AC%E5%B8%AE%E8%8F%9C" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="timeline-item" id="day1-i3">
+                <div class="time-tag">14:30 - 18:00 <a href="#trip-map" class="maplink" data-item="day1-i3" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🧸 南京東路 IP 速逛 ＆ 潮流商城</div>
+                <div class="spot-desc">吉伊卡哇上海旗艦店與寶可夢官方店各預留約 30 分鐘，其餘時間加碼逛二次元與潮玩商場。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">14:30 – 18:00（吉伊卡哇約 30 分鐘 ➔ 寶可夢約 30 分鐘 ➔ 加碼逛街）</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">全部集中在南京東路沿線，步行即可串連。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">出發前 1–2 天請查微信小程式「chiikawa官方」或小紅書，確認吉伊卡哇當天是否需要線上取號。</span></div>
+                </div>
+                <details class="shop-tips">
+                    <summary>🛍️ 加碼逛街（3 處）</summary>
+                    <ul>
+                        <li><b>百聯 ZX 創趣場</b><br>整棟都是二次元公仔模型。<span class="shop-btns"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E7%99%BE%E8%81%94ZX%E5%88%9B%E8%B6%A3%E5%9C%BA%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="shop-btn btn-google">Google Map</a></span></li>
+                        <li><b>POP MART 全球旗艦店</b><br>泡泡瑪特全球旗艦店，潮玩盲盒一次逛。<span class="shop-btns"><a href="https://www.google.com/maps/search/?api=1&amp;query=POP%20MART%20%E5%85%A8%E7%90%83%E6%97%97%E8%88%B0%E5%BA%97%20%E4%B8%8A%E6%B5%B7%20%E5%8D%97%E4%BA%AC%E4%B8%9C%E8%B7%AF" target="_blank" rel="noopener" class="shop-btn btn-google">Google Map</a></span></li>
+                        <li><b>M&amp;M's 巧克力世界 ＆ 樂高旗艦店（世茂廣場）</b><br>兩間都在世茂廣場，可一起逛。<span class="shop-btns"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E4%B8%96%E8%8C%82%E5%B9%BF%E5%9C%BA%20M%26M%27s%20%E4%B9%90%E9%AB%98%E6%97%97%E8%88%B0%E5%BA%97%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="shop-btn btn-google">Google Map</a></span></li>
+                    </ul>
+                    <div class="shop-note">店家資訊整理自行程規劃，營業時間請以地圖為準。</div>
+                </details>
+                <div class="spot-label">① 吉伊卡哇上海旗艦店（ちいかわ）</div>
+                <div class="addr">📍 南京東路 139 號 外灘中央</div>
+                <div class="spot-hours">🕐 預計停留：約 30 分鐘</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%90%89%E4%BC%8A%E5%8D%A1%E5%93%87%20%E4%B8%8A%E6%B5%B7%E6%97%97%E8%88%B0%E5%BA%97%20%E5%8D%97%E4%BA%AC%E4%B8%9C%E8%B7%AF139%E5%8F%B7%20%E5%A4%96%E6%BB%A9%E4%B8%AD%E5%A4%AE" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 寶可夢官方店（南京東路沿線商場專櫃）</div>
+                <div class="spot-hours">🕐 預計停留：約 30 分鐘</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%AE%9D%E5%8F%AF%E6%A2%A6%20%E5%AE%98%E6%96%B9%E5%BA%97%20%E5%8D%97%E4%BA%AC%E4%B8%9C%E8%B7%AF%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="timeline-item" id="day1-i4">
+                <div class="time-tag">18:00 - 21:30 <a href="#trip-map" class="maplink" data-item="day1-i4" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🎄 外灘源暖冬聖誕市集 ➔ 外灘夜景</div>
+                <div class="queue-badge">⚠️ 需先預購門票（微信小程式「外灘源」），入場時刷預約碼</div>
+                <div class="spot-desc">步行至「洛克・外灘源」逛暖冬聖誕市集，結束後散步欣賞外灘萬國建築群夜景。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">18:00 – 21:30</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">從南京東路步行前往外灘源，再沿外灘散步。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">出發前請於微信搜尋小程式「外灘源」或「洛克外灘源」，實名預購 12/5（六）晚間場門票；入場時需刷預約碼。</span></div>
+                </div>
+                <div class="spot-label">① 洛克・外灘源（暖冬聖誕市集）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E6%B4%9B%E5%85%8B%E5%A4%96%E6%BB%A9%E6%BA%90%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 外灘萬國建築群（夜景）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%A4%96%E6%BB%A9%20%E4%B8%87%E5%9B%BD%E5%BB%BA%E7%AD%91%E5%8D%9A%E8%A7%88%E7%BE%A4%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="timeline-item" id="day1-i5">
+                <div class="time-tag">晚餐 · 市集前後 <a href="#trip-map" class="maplink" data-item="day1-i5" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🍲 外灘／南京東路晚餐（3 選 1）</div>
+                <div class="spot-desc">安排在聖誕市集與外灘夜景的前後，三間都在外灘、南京東路一帶：本幫菜、麵館，或暖胃火鍋。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">市集前後自行安排</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">皆在外灘／南京東路周邊，步行或短程計程車。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">①老吉士酒家：外婆紅燒肉、心太軟，熱門餐廳請用「大眾點評 App」於用餐前 1 小時線上取號。②滬西老弄堂麵館：蛤蜊豬肝麵、炸豬排。③湊湊火鍋／海底撈：暖胃火鍋。</span></div>
+                </div>
+                <div class="spot-label">① 老吉士酒家（外婆紅燒肉、心太軟）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E8%80%81%E5%90%89%E5%A3%AB%E9%85%92%E5%AE%B6%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 滬西老弄堂麵館（蛤蜊豬肝麵、炸豬排）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E6%B2%AA%E8%A5%BF%E8%80%81%E5%BC%84%E5%A0%82%E9%9D%A2%E9%A6%86%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">③ 湊湊火鍋／海底撈（暖胃火鍋）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%87%91%E5%87%91%E7%81%AB%E9%94%85%20%E5%A4%96%E6%BB%A9%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="day-section day2 collapsed" id="day2">
+        <div class="day-title day2-bg" onclick="toggleDay('day2')">📌 DAY 2：12/6 (日) 上海馬拉松・Local Tour 分流【外灘、衡復、豫園／朱家角、新天地】</div>
+        <div class="timeline">
+            <div class="timeline-item" id="day2a-i1">
+                <div class="time-tag">06:45 - 09:00 <a href="#trip-map" class="maplink" data-item="day2a-i1" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🏃 2026 上海馬拉松起跑應援 ＆ 四大金剛早餐</div>
+                <div class="queue-badge">⚠️ 12/6 馬拉松交通管制，早上請以步行為主（方案 A / B 相同）</div>
+                <div class="spot-desc">步行約 10 分鐘至外灘金牛廣場看 7:00 開跑，8:30 結束後回飯店周邊吃上海「四大金剛」早餐（大餅、油條、豆漿、粢飯）。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">06:45 出發 ➔ 07:00 起跑 ➔ 08:30 結束後回飯店周邊吃早餐</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">從飯店步行約 10 分鐘。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">當天馬拉松有交通管制，上午以步行與地鐵為主；方案 B 的包車也因此延到 10:00 出發。</span></div>
+                </div>
+                <div class="spot-label">① 外灘金牛廣場（馬拉松起跑應援點）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%A4%96%E6%BB%A9%E9%87%91%E7%89%9B%E5%B9%BF%E5%9C%BA%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="plan-divider plan-a">👉 方案 A：老洋房深度導覽（文史導覽＋市區經典線）<small>09:30 專業領隊帶走武康路、思南公館 ➔ 下午安福路買手店 ➔ 傍晚豫園夜景｜全地鐵不塞車</small></div>
+            <div class="timeline-item" id="day2a-i2">
+                <div class="time-tag">09:30 - 13:30 <a href="#trip-map" class="maplink" data-item="day2a-i2" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🏛️ 衡復老洋房建築導覽（Local Tour）</div>
+                <div class="queue-badge">⚠️ 需事先於 Klook / Trip.com / KKday 預訂</div>
+                <div class="spot-desc">文史領隊帶走武康路、武康大樓、巴金故居、思南公館百年洋房群，全程約 3 小時。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">09:30 – 13:30（導覽約 3 小時）</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">全程地鐵＋步行，不用擔心塞車。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">出發前 3–5 天上 Klook / Trip.com / KKday，搜尋「上海法租界老洋房建築導覽」，挑 09:30 或 10:00 場；實際集合點以訂單憑證為準。</span></div>
+                </div>
+                <div class="spot-label">① 武康路・武康大樓・巴金故居</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E6%AD%A6%E5%BA%B7%E5%A4%A7%E6%A5%BC%20%E4%B8%8A%E6%B5%B7%20%E6%AD%A6%E5%BA%B7%E8%B7%AF" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 思南公館（百年洋房群）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E6%80%9D%E5%8D%97%E5%85%AC%E9%A6%86%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="timeline-item" id="day2a-i3">
+                <div class="time-tag">導覽結束後 - 14:00 <a href="#trip-map" class="maplink" data-item="day2a-i3" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🍽️ 武康／思南午餐（3 選 1）</div>
+                <div class="spot-desc">導覽結束後就近吃午餐：花園洋房餐廳、米其林必比登家常本幫菜，或武康庭人氣早午餐。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">導覽結束後 – 14:00</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">三間皆在武康路、思南一帶，步行或短程計程車。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">①思南公館洋房餐廳：花園西餐／早午餐。②建國 328 小館：米其林必比登家常本幫菜。③LOKAL：武康庭熱門早午餐。</span></div>
+                </div>
+                <div class="spot-label">① 思南公館洋房餐廳（花園西餐／早午餐）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E6%80%9D%E5%8D%97%E5%85%AC%E9%A6%86%20%E9%A4%90%E5%8E%85%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 建國 328 小館（米其林必比登家常本幫菜）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%BB%BA%E5%9B%BD328%E5%B0%8F%E9%A6%86%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">③ LOKAL（武康庭熱門早午餐）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=LOKAL%20%E6%AD%A6%E5%BA%B7%E5%BA%AD%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="timeline-item" id="day2a-i4">
+                <div class="time-tag">14:00 - 21:00 <a href="#trip-map" class="maplink" data-item="day2a-i4" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🛍️ 安福路買手店 ➔ 豫園老街夜景</div>
+                <div class="spot-desc">午餐後逛安福路買手店，傍晚搭地鐵去豫園老街看亮燈夜景，或轉往新天地。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">14:00 – 21:00</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">全程地鐵＋步行。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">若要進豫園園林，需 16:00 前入園。</span></div>
+                </div>
+                <details class="shop-tips">
+                    <summary>🛍️ 安福路買手店（4 間）</summary>
+                    <ul>
+                        <li><b>HARMAY 話梅</b><br>美妝與生活選品買手店。<span class="shop-btns"><a href="https://www.google.com/maps/search/?api=1&amp;query=HARMAY%20%E8%AF%9D%E6%A2%85%20%E5%AE%89%E7%A6%8F%E8%B7%AF%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="shop-btn btn-google">Google Map</a></span></li>
+                        <li><b>Brandy Melville</b><br>人氣潮牌服飾。<span class="shop-btns"><a href="https://www.google.com/maps/search/?api=1&amp;query=Brandy%20Melville%20%E5%AE%89%E7%A6%8F%E8%B7%AF%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="shop-btn btn-google">Google Map</a></span></li>
+                        <li><b>LOOKNOW</b><br>設計師與潮流選品店。<span class="shop-btns"><a href="https://www.google.com/maps/search/?api=1&amp;query=LOOKNOW%20%E5%AE%89%E7%A6%8F%E8%B7%AF%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="shop-btn btn-google">Google Map</a></span></li>
+                        <li><b>多抓魚循環商店</b><br>二手循環商店，可逛書籍與生活雜貨。<span class="shop-btns"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%A4%9A%E6%8A%93%E9%B1%BC%20%E5%AE%89%E7%A6%8F%E8%B7%AF%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="shop-btn btn-google">Google Map</a></span></li>
+                    </ul>
+                    <div class="shop-note">店家資訊整理自行程規劃，營業時間請以地圖為準。</div>
+                </details>
+                <div class="spot-label">① 安福路買手店街區</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%AE%89%E7%A6%8F%E8%B7%AF%20%E4%B8%8A%E6%B5%B7%20%E4%B9%B0%E6%89%8B%E5%BA%97" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 豫園老街（亮燈夜景）</div>
+                <div class="spot-hours">🕐 豫園園林需 16:00 前入園</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E8%B1%AB%E5%9B%AD%E8%80%81%E8%A1%97%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="plan-divider plan-b">👉 方案 B：包車一日遊（朱家角水鄉＋武康路）<small>10:00 飯店專車出發 ➔ 朱家角搖櫓船 ➔ 15:30 武康路夕陽 ➔ 晚間新天地｜不用轉車、避開馬拉松交管</small></div>
+            <div class="timeline-item" id="day2b-i2">
+                <div class="time-tag">10:00 - 14:30 <a href="#trip-map" class="maplink" data-item="day2b-i2" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🛶 專車直奔朱家角古鎮</div>
+                <div class="queue-badge">⚠️ 需事先預訂包車（備註 10:00 飯店出發、朱家角＋武康路）</div>
+                <div class="spot-desc">10:00 飯店門口上車（避開早間馬拉松交管），走放生橋、搭手搖櫓船、逛北大街。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">10:00 飯店出發 ➔ 朱家角逛古鎮 ➔ 午餐 ➔ 14:30 前結束</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">全程包車，飯店門口上車、不用轉車。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">出發前 3–5 天上 Klook / Trip.com / KKday，搜尋「上海包車一日遊」，備註「10:00 飯店出發、朱家角＋武康路」。</span></div>
+                </div>
+                <div class="spot-label">① 朱家角古鎮（放生橋・手搖櫓船・北大街）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E6%9C%B1%E5%AE%B6%E8%A7%92%E5%8F%A4%E9%95%87%20%E6%94%BE%E7%94%9F%E6%A1%A5%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="timeline-item" id="day2b-i3">
+                <div class="time-tag">古鎮午餐 · 14:30 前 <a href="#trip-map" class="maplink" data-item="day2b-i3" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🍽️ 朱家角古鎮午餐（3 選 1）</div>
+                <div class="spot-desc">在古鎮裡吃午餐：河鮮農家菜、古鎮必吃小吃，或喝茶配傳統糕點。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">逛古鎮期間，14:30 前結束</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">都在朱家角古鎮內，步行即可。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">①井亭臨河農家菜：清蒸白水魚、油爆河蝦。②阿婆粽＋扎肉老攤：古鎮必吃小吃。③水岸茶館：桂花茶配傳統糕點。</span></div>
+                </div>
+                <div class="spot-label">① 井亭臨河農家菜（清蒸白水魚、油爆河蝦）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E4%BA%95%E4%BA%AD%20%E4%B8%B4%E6%B2%B3%E5%86%9C%E5%AE%B6%E8%8F%9C%20%E6%9C%B1%E5%AE%B6%E8%A7%92" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 阿婆粽＋扎肉老攤（古鎮必吃小吃）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E9%98%BF%E5%A9%86%E7%B2%BD%20%E6%89%8E%E8%82%89%20%E6%9C%B1%E5%AE%B6%E8%A7%92" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">③ 水岸茶館（桂花茶配傳統糕點）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E6%B0%B4%E5%B2%B8%E8%8C%B6%E9%A6%86%20%E6%9C%B1%E5%AE%B6%E8%A7%92" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="timeline-item" id="day2b-i4">
+                <div class="time-tag">15:30 - 21:30 <a href="#trip-map" class="maplink" data-item="day2b-i4" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🌇 武康路夕陽 ➔ 新天地夜景</div>
+                <div class="spot-desc">15:30 專車送達武康路＋安福路看夕陽梧桐與老洋房，順逛買手店；18:30 包車終點直接放在新天地石庫門街區。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">15:30 抵達武康路 ➔ 18:30 包車終點新天地 ➔ 21:30 結束</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">專車直達，包車終點在新天地，之後搭地鐵或計程車回飯店。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">新天地以設計師潮牌與香氛店為主。</span></div>
+                </div>
+                <div class="spot-label">① 武康路＋安福路（夕陽梧桐・老洋房）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E6%AD%A6%E5%BA%B7%E8%B7%AF%20%E5%AE%89%E7%A6%8F%E8%B7%AF%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 新天地石庫門街區（設計師潮牌與香氛店）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E6%96%B0%E5%A4%A9%E5%9C%B0%20%E7%9F%B3%E5%BA%93%E9%97%A8%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="plan-divider plan-both">🍽️ 晚餐（方案 A / B 共用）</div>
+            <div class="timeline-item" id="day2a-i5">
+                <div class="time-tag">晚餐 · 豫園／新天地 <a href="#trip-map" class="maplink" data-item="day2a-i5" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🍲 Day 2 晚餐（3 選 1，A / B 共用）</div>
+                <div class="spot-desc">依當天人在豫園或新天地一帶挑選：百年本幫菜、人氣廣式茶樓，或招牌蟹黃麵。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">晚餐時段</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">依當天所在位置（豫園／新天地）選擇，地鐵或計程車皆可。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">①上海老飯店：百年非遺本幫八寶鴨。②陶陶居酒家：人氣廣式茶樓，請用「大眾點評 App」於用餐前 1 小時線上取號。③蟹黃魚：招牌蟹黃麵、酥炸小黃魚。</span></div>
+                </div>
+                <div class="spot-label">① 上海老飯店（百年非遺本幫八寶鴨）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E4%B8%8A%E6%B5%B7%E8%80%81%E9%A5%AD%E5%BA%97%20%E7%A6%8F%E4%BD%91%E8%B7%AF" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 陶陶居酒家（人氣廣式茶樓）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E9%99%B6%E9%99%B6%E5%B1%85%E9%85%92%E5%AE%B6%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">③ 蟹黃魚（招牌蟹黃麵、酥炸小黃魚）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E8%9F%B9%E9%BB%84%E9%B1%BC%20%E4%B8%8A%E6%B5%B7%20%E8%9F%B9%E9%BB%84%E9%9D%A2" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="day-section day3 collapsed" id="day3">
+        <div class="day-title day3-bg" onclick="toggleDay('day3')">📌 DAY 3：12/7 (一) 北外灘・敘敦煌午宴・市區逛街【虹口、陸家嘴、靜安寺、豫園】</div>
+        <div class="timeline">
+            <div class="timeline-item" id="day3-i1">
+                <div class="time-tag">10:00 - 14:30 <a href="#trip-map" class="maplink" data-item="day3-i1" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🌉 北外灘散步 ➔ 敘敦煌沉浸式午宴</div>
+                <div class="queue-badge">⚠️ 已訂位：12/7（一）11:50 上海・敘敦煌午宴</div>
+                <div class="spot-desc">逛北外灘濱江綠地（拍外灘＋陸家嘴三件套全景），11:50 準時抵達上海・敘敦煌沉浸式午宴。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">10:00 北外灘散步 ➔ 11:50 準時抵達敘敦煌 ➔ 午宴後約 14:30 結束（方案 A / B 相同）</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">北外灘與敘敦煌都在虹口區，沿濱江往返。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">已訂位：12/7（一）11:50，地點為 3 樓水星中庭 01-02。</span></div>
+                </div>
+                <div class="spot-label">① 北外灘濱江綠地</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%8C%97%E5%A4%96%E6%BB%A9%E6%BB%A8%E6%B1%9F%E7%BB%BF%E5%9C%B0%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 上海・敘敦煌（沉浸式午宴・已訂位 11:50）</div>
+                <div class="addr">📍 虹口區東大名路 999 號 3 樓 水星中庭 01-02</div>
+                <div class="spot-hours">🕐 12/7（一）11:50 已訂位，請準時抵達</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E4%B8%8A%E6%B5%B7%C2%B7%E5%8F%99%E6%95%A6%E7%85%8C%20%E4%B8%9C%E5%A4%A7%E5%90%8D%E8%B7%AF999%E5%8F%B7%20%E6%B0%B4%E6%98%9F%E4%B8%AD%E5%BA%AD" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="timeline-item" id="day3-i2">
+                <div class="time-tag">14:30 - 21:00 <a href="#trip-map" class="maplink" data-item="day3-i2" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🛍️ 下午逛街（依 Day 2 方案選路線）</div>
+                <div class="spot-desc">午宴後依方案挑一條路線：陸家嘴、靜安寺，或回頭補逛豫園老街。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">14:30 – 21:00</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">依選擇的區域搭地鐵前往。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">方案 A（二選一）：路線 1 陸家嘴 或 路線 2 靜安寺。方案 B：補逛 ③ 豫園老街，或過江逛 ① 陸家嘴 IFC／正大廣場。</span></div>
+                </div>
+                <div class="spot-label">① 陸家嘴：IFC 國金中心・正大廣場・上海中心 118 樓看日落（方案 A 路線 1／方案 B 可選）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E9%99%86%E5%AE%B6%E5%98%B4%20%E5%9B%BD%E9%87%91%E4%B8%AD%E5%BF%83%20IFC%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 靜安寺：靜安嘉里中心・巨富長街區（觀夏、聞獻香氛與潮牌）（方案 A 路線 2）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E9%9D%99%E5%AE%89%E5%98%89%E9%87%8C%E4%B8%AD%E5%BF%83%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">③ 豫園老街：古風商城・非遺文創（方案 B）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E8%B1%AB%E5%9B%AD%E8%80%81%E8%A1%97%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="timeline-item" id="day3-i3">
+                <div class="time-tag">晚餐 · 陸家嘴／靜安／豫園 <a href="#trip-map" class="maplink" data-item="day3-i3" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🍽️ Day 3 晚餐（3 選 1）</div>
+                <div class="spot-desc">依下午逛街的區域挑選晚餐：米其林星級寧波海鮮、蟹粉黃金撈麵，或現烤羊肉串。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">晚餐時段</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">依下午所在區域（陸家嘴／靜安／豫園）選擇。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">①甬府小鮮：米其林星級寧波海鮮。②裕興記：蟹粉黃金撈麵。③很久以前羊肉串：呼倫貝爾現烤羊肉串。</span></div>
+                </div>
+                <div class="spot-label">① 甬府小鮮（米其林星級寧波海鮮）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E7%94%AC%E5%BA%9C%E5%B0%8F%E9%B2%9C%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 裕興記（蟹粉黃金撈麵）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E8%A3%95%E5%85%B4%E8%AE%B0%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">③ 很久以前羊肉串（呼倫貝爾現烤羊肉串）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%BE%88%E4%B9%85%E4%BB%A5%E5%89%8D%E7%BE%8A%E8%82%89%E4%B8%B2%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="day-section day4 collapsed" id="day4">
+        <div class="day-title day4-bg" onclick="toggleDay('day4')">📌 DAY 4：12/8 (二) 伴手禮採買・返台【南京東路、浦東機場】</div>
+        <div class="timeline">
+            <div class="timeline-item" id="day4-i1">
+                <div class="time-tag">09:30 - 13:15 <a href="#trip-map" class="maplink" data-item="day4-i1" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🎁 退房寄行李 ➔ 南京東路伴手禮採買</div>
+                <div class="spot-desc">退房後把行李寄放飯店，到南京東路一帶採買必買清單。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">09:30 退房寄行李 ➔ 採買 ➔ 13:15 回飯店拿行李</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">皆在南京東路、人民廣場一帶，步行串連。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">必買：國際飯店西餅屋的蝴蝶酥、沈大成的雙釀團與條頭糕、第一食品商店的大白兔奶糖與五香豆。</span></div>
+                </div>
+                <div class="spot-label">① 國際飯店西餅屋（蝴蝶酥）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%9B%BD%E9%99%85%E9%A5%AD%E5%BA%97%20%E8%A5%BF%E9%A5%BC%E5%B1%8B%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 沈大成（雙釀團、條頭糕）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E6%B2%88%E5%A4%A7%E6%88%90%20%E5%8D%97%E4%BA%AC%E4%B8%9C%E8%B7%AF%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">③ 第一食品商店（大白兔奶糖、五香豆）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E4%B8%8A%E6%B5%B7%E7%AC%AC%E4%B8%80%E9%A3%9F%E5%93%81%E5%95%86%E5%BA%97%20%E5%8D%97%E4%BA%AC%E4%B8%9C%E8%B7%AF" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="timeline-item" id="day4-i2">
+                <div class="time-tag">採買後 - 13:15 <a href="#trip-map" class="maplink" data-item="day4-i2" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">🥢 南京東路／人民廣場午餐（3 選 1）</div>
+                <div class="spot-desc">採買完在附近快速吃午餐：發麵生煎、現包蟹粉湯包，或爆汁生煎。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">採買後 – 13:15</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">皆在南京東路／人民廣場一帶。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">①大壺春：米其林推薦發麵生煎包。②佳家湯包：現包蟹粉湯包。③小楊生煎：爆汁生煎包，快速趕飛機。</span></div>
+                </div>
+                <div class="spot-label">① 大壺春（米其林推薦發麵生煎包）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%A4%A7%E5%A3%B6%E6%98%A5%20%E4%B8%8A%E6%B5%B7%20%E7%94%9F%E7%85%8E" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">② 佳家湯包（現包蟹粉湯包）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E4%BD%B3%E5%AE%B6%E6%B1%A4%E5%8C%85%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">③ 小楊生煎（爆汁生煎包，快速趕飛機）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%B0%8F%E6%9D%A8%E7%94%9F%E7%85%8E%20%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+            <div class="timeline-item" id="day4-i3">
+                <div class="time-tag">13:15 - 16:15 <a href="#trip-map" class="maplink" data-item="day4-i3" onclick="focusItem(this.dataset.item);return false;">🗺️ 看地圖位置</a></div>
+                <div class="spot-name">✈️ 回飯店拿行李 ➔ 前往浦東機場 T1</div>
+                <div class="queue-badge">⚠️ 16:15 CI202 返台，行李領取與出發時間請抓緊</div>
+                <div class="spot-desc">13:15 回飯店拿行李，前往浦東機場 T1 辦理登機，搭 16:15 班機返台。</div>
+                <div class="info-list">
+                    <div class="info-row"><span class="info-k">🕐 時間</span><span class="info-v">13:15 回飯店拿行李 ➔ 前往機場 ➔ 16:15 CI202 起飛</span></div>
+                    <div class="info-row"><span class="info-k">🚇 交通</span><span class="info-v">可比照去程（地鐵 2 號線＋磁浮），或叫車前往，請預留充足時間。</span></div>
+                    <div class="info-row"><span class="info-k">💡 補充</span><span class="info-v">回程：12/8（二）CI202，16:15 上海起飛，18:20 抵達台北。</span></div>
+                </div>
+                <div class="spot-label">🏨 飯店取行李：如家精選酒店（上海外灘南京路步行街店）</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%A6%82%E5%AE%B6%E7%B2%BE%E9%80%89%E9%85%92%E5%BA%97%20%E4%B8%8A%E6%B5%B7%E5%A4%96%E6%BB%A9%E5%8D%97%E4%BA%AC%E8%B7%AF%E6%AD%A5%E8%A1%8C%E8%A1%97%E5%BA%97" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+                <div class="spot-label">✈️ 浦東國際機場 T1</div>
+                <div class="btn-group">
+                    <div class="btn-cell"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E4%B8%8A%E6%B5%B7%E6%B5%A6%E4%B8%9C%E5%9B%BD%E9%99%85%E6%9C%BA%E5%9C%BA%20T1%E8%88%AA%E7%AB%99%E6%A5%BC" target="_blank" rel="noopener" class="nav-btn btn-google">Google Map</a></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button type="button" class="fab-map" id="fab-map" aria-label="回到路線地圖總覽" onclick="goMap()">🗺️ 回地圖總覽</button>
+
+    <div class="footer">
+        © 2026 上海外灘 × 美食特化小組 ── 祝您旅行順利、戰利品滿載！
+    </div>
+</div>
+
+<script>
+    function toggleAll(collapse) {
+        var days = document.querySelectorAll('.day-section');
+        for (var i = 0; i < days.length; i++) {
+            days[i].classList.toggle('collapsed', collapse);
+        }
+    }
+
+    function goMap() {
+        document.getElementById('trip-map-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    (function () {
+        var fab = document.getElementById('fab-map');
+        var card = document.getElementById('trip-map-card');
+        if (!fab || !card) return;
+        var ticking = false;
+        function update() {
+            ticking = false;
+            var r = card.getBoundingClientRect();
+            var visible = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
+            // hide the button while the map card fills a good part of the screen
+            fab.classList.toggle('show', visible < window.innerHeight * 0.4);
+        }
+        function onScroll() {
+            if (!ticking) { ticking = true; requestAnimationFrame(update); }
+        }
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll);
+        update();
+    })();
+
+    function toggleDay(dayId) {
+        var element = document.getElementById(dayId);
+        if (element.classList.contains('collapsed')) {
+            element.classList.remove('collapsed');
+        } else {
+            element.classList.add('collapsed');
+        }
+    }
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+
+(function () {
+    var DATA = [{"day": "day1", "color": "#6f8ba6", "label": "Day 1 · 12/5", "hideInAll": false, "items": [{"id": "day1-i1", "n": 1, "time": "10:50 - 14:30", "name": "🛬 抵達浦東機場 T1 ＆ 前往飯店寄放行李", "multi": true, "pts": [{"ll": [31.1443, 121.8083], "main": true, "name": "🛬 浦東國際機場 T1", "seq": 0}, {"ll": [31.2395, 121.4845], "main": true, "name": "🏨 住宿：如家精選酒店（上海外灘南京路步行街店）", "seq": 1}]}, {"id": "day1-i2", "n": 2, "time": "寄放行李後 - 14:30", "name": "🥟 南京東路周邊午餐（3 選 1）", "multi": false, "pts": [{"ll": [31.238, 121.483], "main": true, "name": "① 萊萊小籠（米其林推薦蟹粉小籠）", "seq": 0}, {"ll": [31.234, 121.4815], "main": false, "name": "② 德興館（百年老字號燜蹄麵、爆魚麵）", "seq": -1}, {"ll": [31.236, 121.483], "main": false, "name": "③ 人和館（經典本幫紅燒肉、蟹粉撈飯）", "seq": -1}]}, {"id": "day1-i3", "n": 3, "time": "14:30 - 18:00", "name": "🧸 南京東路 IP 速逛 ＆ 潮流商城", "multi": true, "pts": [{"ll": [31.2397, 121.488], "main": true, "name": "① 吉伊卡哇上海旗艦店（ちいかわ）", "seq": 0}, {"ll": [31.239, 121.483], "main": true, "name": "② 寶可夢官方店（南京東路沿線商場專櫃）", "seq": 1}]}, {"id": "day1-i4", "n": 4, "time": "18:00 - 21:30", "name": "🎄 外灘源暖冬聖誕市集 ➔ 外灘夜景", "multi": true, "pts": [{"ll": [31.243, 121.4915], "main": true, "name": "① 洛克・外灘源（暖冬聖誕市集）", "seq": 0}, {"ll": [31.237, 121.4905], "main": true, "name": "② 外灘萬國建築群（夜景）", "seq": 1}]}, {"id": "day1-i5", "n": 5, "time": "晚餐 · 市集前後", "name": "🍲 外灘／南京東路晚餐（3 選 1）", "multi": false, "pts": [{"ll": [31.236, 121.48], "main": true, "name": "① 老吉士酒家（外婆紅燒肉、心太軟）", "seq": 0}, {"ll": [31.2385, 121.4815], "main": false, "name": "② 滬西老弄堂麵館（蛤蜊豬肝麵、炸豬排）", "seq": -1}, {"ll": [31.2395, 121.487], "main": false, "name": "③ 湊湊火鍋／海底撈（暖胃火鍋）", "seq": -1}]}]}, {"day": "day2a", "color": "#b08568", "label": "Day 2 方案 A · 12/6", "hideInAll": false, "items": [{"id": "day2a-i1", "n": 1, "time": "06:45 - 09:00", "name": "🏃 2026 上海馬拉松起跑應援 ＆ 四大金剛早餐", "multi": false, "pts": [{"ll": [31.2305, 121.4915], "main": true, "name": "① 外灘金牛廣場（馬拉松起跑應援點）", "seq": 0}]}, {"id": "day2a-i2", "n": 2, "time": "09:30 - 13:30", "name": "🏛️ 衡復老洋房建築導覽（Local Tour）", "multi": true, "pts": [{"ll": [31.2102, 121.4376], "main": true, "name": "① 武康路・武康大樓・巴金故居", "seq": 0}, {"ll": [31.2188, 121.47], "main": true, "name": "② 思南公館（百年洋房群）", "seq": 1}]}, {"id": "day2a-i3", "n": 3, "time": "導覽結束後 - 14:00", "name": "🍽️ 武康／思南午餐（3 選 1）", "multi": false, "pts": [{"ll": [31.219, 121.47], "main": true, "name": "① 思南公館洋房餐廳（花園西餐／早午餐）", "seq": 0}, {"ll": [31.209, 121.453], "main": false, "name": "② 建國 328 小館（米其林必比登家常本幫菜）", "seq": -1}, {"ll": [31.21, 121.4378], "main": false, "name": "③ LOKAL（武康庭熱門早午餐）", "seq": -1}]}, {"id": "day2a-i4", "n": 4, "time": "14:00 - 21:00", "name": "🛍️ 安福路買手店 ➔ 豫園老街夜景", "multi": true, "pts": [{"ll": [31.2142, 121.4435], "main": true, "name": "① 安福路買手店街區", "seq": 0}, {"ll": [31.2272, 121.492], "main": true, "name": "② 豫園老街（亮燈夜景）", "seq": 1}]}, {"id": "day2a-i5", "n": 5, "time": "晚餐 · 豫園／新天地", "name": "🍲 Day 2 晚餐（3 選 1，A / B 共用）", "multi": false, "pts": [{"ll": [31.2262, 121.492], "main": true, "name": "① 上海老飯店（百年非遺本幫八寶鴨）", "seq": 0}, {"ll": [31.2205, 121.476], "main": false, "name": "② 陶陶居酒家（人氣廣式茶樓）", "seq": -1}, {"ll": [31.22, 121.4755], "main": false, "name": "③ 蟹黃魚（招牌蟹黃麵、酥炸小黃魚）", "seq": -1}]}]}, {"day": "day2b", "color": "#8f6a58", "label": "Day 2 方案 B · 12/6", "hideInAll": true, "items": [{"id": "day2a-i1", "n": 1, "time": "06:45 - 09:00", "name": "🏃 2026 上海馬拉松起跑應援 ＆ 四大金剛早餐", "multi": false, "pts": [{"ll": [31.2305, 121.4915], "main": true, "name": "① 外灘金牛廣場（馬拉松起跑應援點）", "seq": 0}]}, {"id": "day2b-i2", "n": 2, "time": "10:00 - 14:30", "name": "🛶 專車直奔朱家角古鎮", "multi": false, "pts": [{"ll": [31.11, 121.0535], "main": true, "name": "① 朱家角古鎮（放生橋・手搖櫓船・北大街）", "seq": 0}]}, {"id": "day2b-i3", "n": 3, "time": "古鎮午餐 · 14:30 前", "name": "🍽️ 朱家角古鎮午餐（3 選 1）", "multi": false, "pts": [{"ll": [31.1105, 121.0525], "main": true, "name": "① 井亭臨河農家菜（清蒸白水魚、油爆河蝦）", "seq": 0}, {"ll": [31.11, 121.054], "main": false, "name": "② 阿婆粽＋扎肉老攤（古鎮必吃小吃）", "seq": -1}, {"ll": [31.1095, 121.0545], "main": false, "name": "③ 水岸茶館（桂花茶配傳統糕點）", "seq": -1}]}, {"id": "day2b-i4", "n": 4, "time": "15:30 - 21:30", "name": "🌇 武康路夕陽 ➔ 新天地夜景", "multi": true, "pts": [{"ll": [31.212, 121.441], "main": true, "name": "① 武康路＋安福路（夕陽梧桐・老洋房）", "seq": 0}, {"ll": [31.2195, 121.4745], "main": true, "name": "② 新天地石庫門街區（設計師潮牌與香氛店）", "seq": 1}]}, {"id": "day2a-i5", "n": 5, "time": "晚餐 · 豫園／新天地", "name": "🍲 Day 2 晚餐（3 選 1，A / B 共用）", "multi": false, "pts": [{"ll": [31.2262, 121.492], "main": true, "name": "① 上海老飯店（百年非遺本幫八寶鴨）", "seq": 0}, {"ll": [31.2205, 121.476], "main": false, "name": "② 陶陶居酒家（人氣廣式茶樓）", "seq": -1}, {"ll": [31.22, 121.4755], "main": false, "name": "③ 蟹黃魚（招牌蟹黃麵、酥炸小黃魚）", "seq": -1}]}]}, {"day": "day3", "color": "#6f9482", "label": "Day 3 · 12/7", "hideInAll": false, "items": [{"id": "day3-i1", "n": 1, "time": "10:00 - 14:30", "name": "🌉 北外灘散步 ➔ 敘敦煌沉浸式午宴", "multi": true, "pts": [{"ll": [31.246, 121.5], "main": true, "name": "① 北外灘濱江綠地", "seq": 0}, {"ll": [31.2495, 121.5085], "main": true, "name": "② 上海・敘敦煌（沉浸式午宴・已訂位 11:50）", "seq": 1}]}, {"id": "day3-i2", "n": 2, "time": "14:30 - 21:00", "name": "🛍️ 下午逛街（依 Day 2 方案選路線）", "multi": false, "pts": [{"ll": [31.2397, 121.503], "main": true, "name": "① 陸家嘴：IFC 國金中心・正大廣場・上海中心 118 樓看日落（方案 A 路線 1／方案 B 可選）", "seq": 0}, {"ll": [31.2237, 121.4455], "main": false, "name": "② 靜安寺：靜安嘉里中心・巨富長街區（觀夏、聞獻香氛與潮牌）（方案 A 路線 2）", "seq": -1}, {"ll": [31.2272, 121.492], "main": false, "name": "③ 豫園老街：古風商城・非遺文創（方案 B）", "seq": -1}]}, {"id": "day3-i3", "n": 3, "time": "晚餐 · 陸家嘴／靜安／豫園", "name": "🍽️ Day 3 晚餐（3 選 1）", "multi": false, "pts": [{"ll": [31.238, 121.504], "main": true, "name": "① 甬府小鮮（米其林星級寧波海鮮）", "seq": 0}, {"ll": [31.224, 121.447], "main": false, "name": "② 裕興記（蟹粉黃金撈麵）", "seq": -1}, {"ll": [31.226, 121.4915], "main": false, "name": "③ 很久以前羊肉串（呼倫貝爾現烤羊肉串）", "seq": -1}]}]}, {"day": "day4", "color": "#8577a0", "label": "Day 4 · 12/8", "hideInAll": false, "items": [{"id": "day4-i1", "n": 1, "time": "09:30 - 13:15", "name": "🎁 退房寄行李 ➔ 南京東路伴手禮採買", "multi": true, "pts": [{"ll": [31.2349, 121.4698], "main": true, "name": "① 國際飯店西餅屋（蝴蝶酥）", "seq": 0}, {"ll": [31.2382, 121.48], "main": true, "name": "② 沈大成（雙釀團、條頭糕）", "seq": 1}, {"ll": [31.2376, 121.4778], "main": true, "name": "③ 第一食品商店（大白兔奶糖、五香豆）", "seq": 2}]}, {"id": "day4-i2", "n": 2, "time": "採買後 - 13:15", "name": "🥢 南京東路／人民廣場午餐（3 選 1）", "multi": false, "pts": [{"ll": [31.237, 121.4845], "main": true, "name": "① 大壺春（米其林推薦發麵生煎包）", "seq": 0}, {"ll": [31.234, 121.4695], "main": false, "name": "② 佳家湯包（現包蟹粉湯包）", "seq": -1}, {"ll": [31.233, 121.4735], "main": false, "name": "③ 小楊生煎（爆汁生煎包，快速趕飛機）", "seq": -1}]}, {"id": "day4-i3", "n": 3, "time": "13:15 - 16:15", "name": "✈️ 回飯店拿行李 ➔ 前往浦東機場 T1", "multi": true, "pts": [{"ll": [31.2395, 121.4845], "main": true, "name": "🏨 飯店取行李：如家精選酒店（上海外灘南京路步行街店）", "seq": 0}, {"ll": [31.1443, 121.8083], "main": true, "name": "✈️ 浦東國際機場 T1", "seq": 1}]}]}];
+    var box = document.getElementById('trip-map');
+    function jumpTo(id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.closest('.day-section').classList.remove('collapsed');
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.remove('flash');
+        void el.offsetWidth;
+        el.classList.add('flash');
+    }
+    if (typeof L === 'undefined') {
+        box.innerHTML = '<div class="map-fail">🗺️ 地圖載入失敗（需要網路連線）。行程說明與導航按鈕不受影響。</div>';
+        window.focusItem = jumpTo;
+        return;
+    }
+    var map = L.map(box, { scrollWheelZoom: false });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    var groups = {}, bounds = {}, pins = {}, seen = {};
+    function place(ll) {
+        var k = ll[0].toFixed(4) + ',' + ll[1].toFixed(4), n = seen[k] || 0;
+        seen[k] = n + 1;
+        return [ll[0] + n * 0.0007, ll[1] + n * 0.0007];
+    }
+    function pinIcon(color, text, dot, wide) {
+        var style = dot ? 'border-color:' + color + ';color:' + color : 'background:' + color;
+        return L.divIcon({
+            className: '',
+            html: '<div class="pin' + (dot ? ' dot' : '') + (wide ? ' wide' : '') + '" style="' + style + '">' + text + '</div>',
+            iconSize: dot ? [18, 18] : (wide ? [38, 26] : [26, 26]),
+            iconAnchor: dot ? [9, 9] : (wide ? [19, 13] : [13, 13])
+        });
+    }
+
+    DATA.forEach(function (d) {
+        var g = L.layerGroup(), line = [], pts = [];
+        d.items.forEach(function (it) {
+            it.pts.forEach(function (p) {
+                var ll = place(p.ll), label = it.n + (it.multi && p.main ? String.fromCharCode(97 + p.seq) : '');
+                var m = L.marker(ll, {
+                    icon: pinIcon(d.color, label, !p.main, it.multi && p.main),
+                    zIndexOffset: p.main ? 500 : 0, riseOnHover: true
+                });
+                m.bindTooltip('<b>' + it.time + '</b><br>' + p.name.replace(/</g, '&lt;'), { direction: 'top', offset: [0, -10] });
+                m.on('click', function () { jumpTo(it.id); });
+                m.addTo(g);
+                (pins[it.id] = pins[it.id] || []).push(m);
+                pts.push(ll);
+                if (p.main) line.push(ll);
+            });
+        });
+        L.polyline(line, { color: d.color, weight: 3, opacity: 0.8, dashArray: '7 6' }).addTo(g);
+        for (var i = 1; i < line.length; i++) {
+            var a = line[i - 1], b = line[i], dy = b[0] - a[0], dx = (b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180);
+            if (Math.abs(dy) + Math.abs(dx) < 0.004) continue;
+            var ang = Math.atan2(dx, dy) * 180 / Math.PI;
+            L.marker([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], {
+                interactive: false, keyboard: false,
+                icon: L.divIcon({ className: '', iconSize: [12, 12], iconAnchor: [6, 6],
+                    html: '<div class="route-arrow" style="color:' + d.color + ';transform:rotate(' + ang + 'deg)">▲</div>' })
+            }).addTo(g);
+        }
+        groups[d.day] = g;
+        bounds[d.day] = pts;
+    });
+
+    var chipBox = document.getElementById('route-chips'), chips = {};
+    function show(day) {
+        var all = [];
+        DATA.forEach(function (d) {
+            var on = day === 'all' ? !d.hideInAll : day === d.day;
+            if (on) { map.addLayer(groups[d.day]); all = all.concat(bounds[d.day]); } else { map.removeLayer(groups[d.day]); }
+        });
+        map.fitBounds(L.latLngBounds(all).pad(0.18));
+        Object.keys(chips).forEach(function (k) {
+            var c = chips[k], active = k === day;
+            c.classList.toggle('active', active);
+            c.style.background = active ? (k === 'all' ? '#737980' : c.dataset.color) : '';
+        });
+    }
+    function addChip(key, text, color) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'route-chip'; b.textContent = text; b.dataset.color = color || '';
+        b.onclick = function () { show(key); };
+        chipBox.appendChild(b); chips[key] = b;
+    }
+    addChip('all', '全部 4 天');
+    DATA.forEach(function (d) { addChip(d.day, d.label, d.color); });
+    show('all');
+
+    window.focusItem = function (id) {
+        var day = id.split('-')[0];
+        show(day);
+        document.getElementById('trip-map-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        (pins[id] || []).forEach(function (m) {
+            var el = m.getElement && m.getElement();
+            if (el) { var p = el.firstChild; p.classList.remove('pulse'); void p.offsetWidth; p.classList.add('pulse'); }
+        });
+    };
+    setTimeout(function () { map.invalidateSize(); }, 300);
+})();
+
+</script>
+
+</body>
+</html>
