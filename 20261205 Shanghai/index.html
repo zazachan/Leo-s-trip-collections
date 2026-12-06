@@ -391,31 +391,7 @@
         }
         .fab-map.show { opacity: 1; transform: none; pointer-events: auto; }
         .fab-map:hover { background: #6f6157; }
-        #trip-map { height: 460px; width: 100%; background: #e9e5e1; z-index: 0; }
-        @media (max-width: 600px) { #trip-map { height: 380px; } }
-        .route-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; background: #ffffff; border-bottom: 1px solid #eae5e1; }
-        .route-chip {
-            font: inherit; font-size: 12.5px; padding: 4px 10px; cursor: pointer;
-            color: #6e6762; background: #ffffff; border: 1.5px solid #d9d2cc; border-radius: 14px;
-        }
-        .route-chip.active { color: #ffffff; border-color: transparent; }
-        .route-hint { padding: 8px 12px; font-size: 12px; color: #a3968e; background: #faf9f7; }
-        .map-fail { padding: 40px 16px; text-align: center; color: #a3968e; }
-        .pin {
-            width: 26px; height: 26px; border-radius: 50%; color: #ffffff; font-size: 12px; font-weight: bold;
-            display: flex; align-items: center; justify-content: center;
-            border: 2px solid #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,0.35); cursor: pointer;
-            white-space: nowrap;
-        }
-        .pin.wide { width: auto; min-width: 26px; padding: 0 6px; border-radius: 13px; }
-        .pin.dot { width: 18px; height: 18px; font-size: 10px; background: #ffffff !important; border-width: 2px; border-style: solid; }
-        .pin.pulse { animation: pinpulse 0.6s ease 3; }
-        @keyframes pinpulse { 50% { transform: scale(1.5); } }
-        .route-arrow { font-size: 11px; line-height: 11px; text-align: center; text-shadow: 0 0 2px #fff, 0 0 2px #fff; }
-        .maplink { margin-left: 8px; font-size: 12px; font-weight: normal; color: #7a8fa3; text-decoration: none; border-bottom: 1px dotted #9cb4cc; }
-        .timeline-item.flash { animation: itemflash 1.8s ease; }
-        @keyframes itemflash { 0%, 60% { background: #fff6d6; box-shadow: 0 0 0 3px #e6c76a; } 100% { background: #ffffff; box-shadow: none; } }
-        .toggle-bar { display: flex; gap: 8px; margin: 0 0 18px; }
+        @media (max-width: 600px) { }        .toggle-bar { display: flex; gap: 8px; margin: 0 0 18px; }
         .toggle-btn {
             flex: 1;
             font: inherit;
@@ -443,8 +419,6 @@
         .checklist li { margin: 4px 0; }
         .no-badge { display: inline-block; min-width: 20px; height: 20px; line-height: 20px; padding: 0 6px; margin-right: 7px; border-radius: 10px; color: #fff; font-size: 12px; font-weight: bold; text-align: center; vertical-align: 1px; }
         .pin-tag { display: inline-block; min-width: 22px; height: 18px; line-height: 18px; padding: 0 6px; margin-right: 6px; border-radius: 9px; color: #fff; font-size: 11px; font-weight: bold; text-align: center; vertical-align: 1px; }
-        .pin.dot { width: auto; height: 26px; min-width: 26px; padding: 0 6px; border-radius: 13px; font-size: 12px; }
-        .spot.flash { animation: itemflash 1.8s ease; border-radius: 6px; }
         /* ── 中國境內地圖按鈕 ── */
         .btn-amap { background-color: #99bda8; }
         .btn-amap:hover { background-color: #8fa89b; }
@@ -502,7 +476,7 @@
         </div>
         <div class="route-chips" id="route-chips"></div>
         <div id="trip-map"></div>
-        <div class="route-hint">圓點標號與下方行程說明一一對應：<b>數字＝行程順序</b>（卡片標題左側的圓形數字），<b>數字加字母（如 3a、3b）＝該行程中的第幾個地點</b>（卡片內每個地點前有同樣的標籤）。實心＝主要行程，空心＝同時段的備選地點；虛線箭頭＝移動方向。點圓點會自動展開並跳到對應地點的說明。標點位置為地標或商圈的概略位置（飯店與餐廳並非精確門牌），實際導航請用各地點下方的 Google／高德／百度地圖按鈕。</div>
+        <div class="route-hint">圓點標號與下方行程說明一一對應：<b>數字＝行程順序</b>（卡片標題左側的圓形數字），<b>數字加字母（如 3a、3b）＝該行程中的第幾個地點</b>（卡片內每個地點前有同樣的標籤）。實心＝主要行程，空心＝同時段的備選地點；虛線箭頭＝移動方向。<b>點圓點會彈出地點名稱</b>（可同時開多個，再點同一個圓點才會關閉；右上按鈕可一次顯示／關閉全部名稱），<b>點名稱框會跳到下方對應地點的說明</b>。標點位置為地標或商圈的概略位置（飯店與餐廳並非精確門牌），實際導航請用各地點下方的 Google／高德／百度地圖按鈕。</div>
     </div>
 
     <div class="toggle-bar">
@@ -1179,116 +1153,12 @@
     }
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="../shared/trip-map.js"></script>
 <script>
-
-(function () {
-    var DATA = [{"day": "day1", "color": "#6f8ba6", "label": "Day 1 · 12/5", "hideInAll": false, "items": [{"id": "day1-i1", "n": 1, "time": "10:50 - 14:30", "name": "🛬 抵達浦東機場 T1 ＆ 前往飯店寄放行李", "multi": true, "pts": [{"ll": [31.1443, 121.8083], "main": true, "name": "🛬 浦東國際機場 T1", "tag": "1a", "pid": "day1-i1-p1"}, {"ll": [31.2395, 121.4845], "main": true, "name": "🏨 住宿：如家精選酒店（上海外灘南京路步行街店）", "tag": "1b", "pid": "day1-i1-p2"}]}, {"id": "day1-i2", "n": 2, "time": "寄放行李後 - 14:30", "name": "🥟 南京東路周邊午餐（3 選 1）", "multi": false, "pts": [{"ll": [31.2363, 121.477], "main": true, "name": "萊萊小籠（米其林推薦蟹粉小籠）", "tag": "2a", "pid": "day1-i2-p1"}, {"ll": [31.2296, 121.4769], "main": false, "name": "德興館（百年老字號燜蹄麵、爆魚麵）", "tag": "2b", "pid": "day1-i2-p2"}, {"ll": [31.236, 121.483], "main": false, "name": "人和館（經典本幫紅燒肉、蟹粉撈飯）", "tag": "2c", "pid": "day1-i2-p3"}]}, {"id": "day1-i3", "n": 3, "time": "14:30 - 18:00", "name": "🧸 南京東路 IP 速逛 ＆ 吉伊卡哇診所快閃", "multi": true, "pts": [{"ll": [31.24, 121.4818], "main": true, "name": "吉伊卡哇上海旗艦店（ちいかわ）", "tag": "3a", "pid": "day1-i3-p1"}, {"ll": [31.239, 121.483], "main": true, "name": "寶可夢官方店（南京東路沿線商場專櫃）", "tag": "3b", "pid": "day1-i3-p2"}, {"ll": [31.2388, 121.4815], "main": true, "name": "吉伊卡哇診所主題快閃（ちいかわクリニック・百聯 ZX 創趣場 L1 中庭）", "tag": "3c", "pid": "day1-i3-p3"}]}, {"id": "day1-i4", "n": 4, "time": "18:00 - 21:30", "name": "🎄 外灘源暖冬聖誕市集 ➔ 外灘夜景", "multi": true, "pts": [{"ll": [31.242, 121.4862], "main": true, "name": "洛克・外灘源（暖冬聖誕市集）", "tag": "4a", "pid": "day1-i4-p1"}, {"ll": [31.2385, 121.4885], "main": true, "name": "外灘萬國建築群（夜景）", "tag": "4b", "pid": "day1-i4-p2"}]}, {"id": "day1-i5", "n": 5, "time": "晚餐 · 市集前後", "name": "🍲 外灘／南京東路晚餐（3 選 1）", "multi": false, "pts": [{"ll": [31.236, 121.48], "main": true, "name": "老吉士酒家（外婆紅燒肉、心太軟）", "tag": "5a", "pid": "day1-i5-p1"}, {"ll": [31.2385, 121.4815], "main": false, "name": "滬西老弄堂麵館（蛤蜊豬肝麵、炸豬排）", "tag": "5b", "pid": "day1-i5-p2"}, {"ll": [31.2395, 121.486], "main": false, "name": "湊湊火鍋／海底撈（暖胃火鍋）", "tag": "5c", "pid": "day1-i5-p3"}]}]}, {"day": "day2", "color": "#b08568", "label": "Day 2 · 12/6", "hideInAll": false, "items": [{"id": "day2-i1", "n": 1, "time": "06:45 - 08:20", "name": "🏃 2026 上海馬拉松起跑應援", "multi": false, "pts": [{"ll": [31.2338, 121.4905], "main": true, "name": "外灘金牛廣場（馬拉松起跑應援點）", "tag": "1", "pid": "day2-i1-p1"}]}, {"id": "day2-i2", "n": 2, "time": "09:00 - 10:45", "name": "🎫 豫園門票＋1 小時大咖深度導覽 ➔ 快逛豫園老街", "multi": true, "pts": [{"ll": [31.2272, 121.492], "main": true, "name": "豫園（門票＋深度導覽）", "tag": "2a", "pid": "day2-i2-p1"}, {"ll": [31.2293, 121.487], "main": true, "name": "九曲橋・豫園老街（導覽後快逛）", "tag": "2b", "pid": "day2-i2-p2"}]}, {"id": "day2-i3", "n": 3, "time": "10:45 - 11:50", "name": "🥟 國際飯店集合＆快速早午餐（3 選 1）", "multi": false, "pts": [{"ll": [31.2364, 121.4663], "main": true, "name": "佳家湯包（黃河路店・現包鮮肉／蟹粉湯包）", "tag": "3a", "pid": "day2-i3-p1"}, {"ll": [31.2356, 121.467], "main": false, "name": "國際飯店西餅屋／周邊輕食（蝴蝶酥）", "tag": "3b", "pid": "day2-i3-p2"}, {"ll": [31.2337, 121.4795], "main": false, "name": "杏花樓（人民廣場周邊・出餐快速）", "tag": "3c", "pid": "day2-i3-p3"}]}, {"id": "day2-i4", "n": 4, "time": "12:00 - 17:30", "name": "🚤 朱家角古鎮景區半日遊 Local Tour", "multi": true, "pts": [{"ll": [31.2356, 121.467], "main": true, "name": "國際飯店（集合出發・返回解散）", "tag": "4a", "pid": "day2-i4-p1"}, {"ll": [31.11, 121.0535], "main": true, "name": "朱家角古鎮（漫遊＋遊船）", "tag": "4b", "pid": "day2-i4-p2"}]}, {"id": "day2-i5", "n": 5, "time": "17:30 - 19:00", "name": "🍲 人民廣場＆福州路晚餐（4 選 1）", "multi": false, "pts": [{"ll": [31.2347, 121.4765], "main": true, "name": "老正興菜館（福州路店・米其林一星百年本幫菜）", "tag": "5a", "pid": "day2-i5-p1"}, {"ll": [31.229, 121.4765], "main": false, "name": "小紹興（雲南南路・老字號白斬雞專門店）", "tag": "5b", "pid": "day2-i5-p2"}, {"ll": [31.2365, 121.474], "main": false, "name": "很久以前羊肉串（第一百貨店・人氣現烤羊肉串）", "tag": "5c", "pid": "day2-i5-p3"}, {"ll": [31.2343, 121.4812], "main": false, "name": "杏花樓（福州路總店・百年粵菜與港式茶點）", "tag": "5d", "pid": "day2-i5-p4"}]}, {"id": "day2-i6", "n": 6, "time": "19:00 - 21:30", "name": "📚 福州路文化街書店巡禮 ➔ 步行回飯店", "multi": true, "pts": [{"ll": [31.2345, 121.479], "main": true, "name": "上海書城（福州路 465 號・營業至 21:30）", "tag": "6a", "pid": "day2-i6-p1"}, {"ll": [31.2342, 121.4805], "main": false, "name": "上海外文書店（福州路 390 號・4 樓日文漫畫／二次元周邊）", "tag": "6b", "pid": "day2-i6-p2"}, {"ll": [31.2348, 121.4748], "main": false, "name": "百新書局（福州路 620 號・百年文具書店）", "tag": "6c", "pid": "day2-i6-p3"}, {"ll": [31.236, 121.4745], "main": false, "name": "振鼎雞（人民廣場／南京東路分店・宵夜加碼・選配）", "tag": "6d", "pid": "day2-i6-p4"}]}]}, {"day": "day3", "color": "#6f9482", "label": "Day 3 · 12/7", "hideInAll": false, "items": [{"id": "day3-i1", "n": 1, "time": "09:30 - 11:30", "name": "🚶 武康路老克勒特色 2 小時導覽 Citywalk", "multi": false, "pts": [{"ll": [31.2063, 121.4337], "main": true, "name": "武康路・武康大樓・梧桐老洋房", "tag": "1", "pid": "day3-i1-p1"}]}, {"id": "day3-i2", "n": 2, "time": "11:30 - 13:30", "name": "🍽️ 安福路／思南路周邊午餐＆小憩（3 選 1）", "multi": false, "pts": [{"ll": [31.209, 121.453], "main": true, "name": "建國 328 小館（米其林必比登家常本幫菜）", "tag": "2a", "pid": "day3-i2-p1"}, {"ll": [31.21, 121.4378], "main": false, "name": "LOKAL（武康庭熱門早午餐）", "tag": "2b", "pid": "day3-i2-p2"}, {"ll": [31.219, 121.47], "main": false, "name": "思南公館洋房餐廳（花園西餐／早午餐）", "tag": "2c", "pid": "day3-i2-p3"}]}, {"id": "day3-i3", "n": 3, "time": "13:30 - 17:00", "name": "🏛️ 思南路老克勒特色導覽半日遊（含復興公園自由行）", "multi": true, "pts": [{"ll": [31.2172, 121.4688], "main": true, "name": "思南公館（百年洋房群）", "tag": "3a", "pid": "day3-i3-p1"}, {"ll": [31.215, 121.4665], "main": true, "name": "復興公園（法式園林・自由行）", "tag": "3b", "pid": "day3-i3-p2"}]}, {"id": "day3-i4", "n": 4, "time": "17:30 - 18:30", "name": "🌉 前往北外灘濱江綠地", "multi": false, "pts": [{"ll": [31.2522, 121.501], "main": true, "name": "北外灘濱江綠地", "tag": "4", "pid": "day3-i4-p1"}]}, {"id": "day3-i5", "n": 5, "time": "18:50 - 21:00", "name": "🎭 上海・敘敦煌 沉浸式晚宴", "multi": false, "pts": [{"ll": [31.2535, 121.503], "main": true, "name": "上海・敘敦煌（沉浸式晚宴）", "tag": "5", "pid": "day3-i5-p1"}]}]}, {"day": "day4", "color": "#8577a0", "label": "Day 4 · 12/8", "hideInAll": false, "items": [{"id": "day4-i1", "n": 1, "time": "09:30 - 13:15", "name": "🎁 退房寄行李 ➔ 南京東路伴手禮採買", "multi": true, "pts": [{"ll": [31.2356, 121.467], "main": true, "name": "國際飯店西餅屋（蝴蝶酥）", "tag": "1a", "pid": "day4-i1-p1"}, {"ll": [31.2403, 121.4828], "main": true, "name": "沈大成（雙釀團、條頭糕）", "tag": "1b", "pid": "day4-i1-p2"}, {"ll": [31.2375, 121.4722], "main": true, "name": "第一食品商店（大白兔奶糖、五香豆）", "tag": "1c", "pid": "day4-i1-p3"}]}, {"id": "day4-i2", "n": 2, "time": "採買後 - 13:15", "name": "🥢 南京東路／人民廣場午餐（3 選 1）", "multi": false, "pts": [{"ll": [31.237, 121.4845], "main": true, "name": "大壺春（米其林推薦發麵生煎包）", "tag": "2a", "pid": "day4-i2-p1"}, {"ll": [31.2364, 121.4663], "main": false, "name": "佳家湯包（現包蟹粉湯包）", "tag": "2b", "pid": "day4-i2-p2"}, {"ll": [31.233, 121.4735], "main": false, "name": "小楊生煎（爆汁生煎包，快速趕飛機）", "tag": "2c", "pid": "day4-i2-p3"}]}, {"id": "day4-i3", "n": 3, "time": "13:15 - 16:15", "name": "✈️ 回飯店拿行李 ➔ 前往浦東機場 T1", "multi": true, "pts": [{"ll": [31.2395, 121.4845], "main": true, "name": "🏨 飯店取行李：如家精選酒店（上海外灘南京路步行街店）", "tag": "3a", "pid": "day4-i3-p1"}, {"ll": [31.1443, 121.8083], "main": true, "name": "✈️ 浦東國際機場 T1", "tag": "3b", "pid": "day4-i3-p2"}]}]}];
-    var box = document.getElementById('trip-map');
-    function jumpTo(id, sub) {
-        var item = document.getElementById(id);
-        if (!item) return;
-        var el = (sub && document.getElementById(sub)) || item;
-        item.closest('.day-section').classList.remove('collapsed');
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        el.classList.remove('flash');
-        void el.offsetWidth;
-        el.classList.add('flash');
-    }
-    if (typeof L === 'undefined') {
-        box.innerHTML = '<div class="map-fail">🗺️ 地圖載入失敗（需要網路連線）。行程說明與導航按鈕不受影響。</div>';
-        window.focusItem = jumpTo;
-        return;
-    }
-    var map = L.map(box, { scrollWheelZoom: false });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).addTo(map);
-
-    var groups = {}, bounds = {}, pins = {}, seen = {};
-    function place(ll) {
-        var k = ll[0].toFixed(4) + ',' + ll[1].toFixed(4), n = seen[k] || 0;
-        seen[k] = n + 1;
-        return [ll[0] + n * 0.0007, ll[1] + n * 0.0007];
-    }
-    function pinIcon(color, text, alt) {
-        var wide = text.length > 1, w = wide ? 38 : 26, h = 26;
-        var style = alt ? 'border-color:' + color + ';color:' + color : 'background:' + color;
-        return L.divIcon({
-            className: '',
-            html: '<div class="pin' + (alt ? ' dot' : '') + (wide ? ' wide' : '') + '" style="' + style + '">' + text + '</div>',
-            iconSize: [w, h], iconAnchor: [w / 2, h / 2]
-        });
-    }
-
-    DATA.forEach(function (d) {
-        var g = L.layerGroup(), line = [], pts = [];
-        d.items.forEach(function (it) {
-            it.pts.forEach(function (p) {
-                var ll = place(p.ll);
-                var m = L.marker(ll, {
-                    icon: pinIcon(d.color, p.tag, !p.main),
-                    zIndexOffset: p.main ? 500 : 0, riseOnHover: true
-                });
-                m.bindTooltip('<b>' + p.tag + '</b>　' + p.name.replace(/</g, '&lt;') + '<br><span style="color:#888">' + it.time + (p.main ? '' : '（備選）') + '</span>', { direction: 'top', offset: [0, -10] });
-                m.on('click', function () { jumpTo(it.id, p.pid); });
-                m.addTo(g);
-                (pins[it.id] = pins[it.id] || []).push(m);
-                pts.push(ll);
-                if (p.main) line.push(ll);
-            });
-        });
-        L.polyline(line, { color: d.color, weight: 3, opacity: 0.8, dashArray: '7 6' }).addTo(g);
-        for (var i = 1; i < line.length; i++) {
-            var a = line[i - 1], b = line[i], dy = b[0] - a[0], dx = (b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180);
-            if (Math.abs(dy) + Math.abs(dx) < 0.004) continue;
-            var ang = Math.atan2(dx, dy) * 180 / Math.PI;
-            L.marker([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], {
-                interactive: false, keyboard: false,
-                icon: L.divIcon({ className: '', iconSize: [12, 12], iconAnchor: [6, 6],
-                    html: '<div class="route-arrow" style="color:' + d.color + ';transform:rotate(' + ang + 'deg)">▲</div>' })
-            }).addTo(g);
-        }
-        groups[d.day] = g;
-        bounds[d.day] = pts;
+    TripMap.init({
+        data: [{"day": "day1", "color": "#6f8ba6", "label": "Day 1 · 12/5", "hideInAll": false, "items": [{"id": "day1-i1", "n": 1, "time": "10:50 - 14:30", "name": "🛬 抵達浦東機場 T1 ＆ 前往飯店寄放行李", "multi": true, "pts": [{"ll": [31.1443, 121.8083], "main": true, "name": "🛬 浦東國際機場 T1", "tag": "1a", "pid": "day1-i1-p1"}, {"ll": [31.2395, 121.4845], "main": true, "name": "🏨 住宿：如家精選酒店（上海外灘南京路步行街店）", "tag": "1b", "pid": "day1-i1-p2"}]}, {"id": "day1-i2", "n": 2, "time": "寄放行李後 - 14:30", "name": "🥟 南京東路周邊午餐（3 選 1）", "multi": false, "pts": [{"ll": [31.2363, 121.477], "main": true, "name": "萊萊小籠（米其林推薦蟹粉小籠）", "tag": "2a", "pid": "day1-i2-p1"}, {"ll": [31.2296, 121.4769], "main": false, "name": "德興館（百年老字號燜蹄麵、爆魚麵）", "tag": "2b", "pid": "day1-i2-p2"}, {"ll": [31.236, 121.483], "main": false, "name": "人和館（經典本幫紅燒肉、蟹粉撈飯）", "tag": "2c", "pid": "day1-i2-p3"}]}, {"id": "day1-i3", "n": 3, "time": "14:30 - 18:00", "name": "🧸 南京東路 IP 速逛 ＆ 吉伊卡哇診所快閃", "multi": true, "pts": [{"ll": [31.24, 121.4818], "main": true, "name": "吉伊卡哇上海旗艦店（ちいかわ）", "tag": "3a", "pid": "day1-i3-p1"}, {"ll": [31.239, 121.483], "main": true, "name": "寶可夢官方店（南京東路沿線商場專櫃）", "tag": "3b", "pid": "day1-i3-p2"}, {"ll": [31.2388, 121.4815], "main": true, "name": "吉伊卡哇診所主題快閃（ちいかわクリニック・百聯 ZX 創趣場 L1 中庭）", "tag": "3c", "pid": "day1-i3-p3"}]}, {"id": "day1-i4", "n": 4, "time": "18:00 - 21:30", "name": "🎄 外灘源暖冬聖誕市集 ➔ 外灘夜景", "multi": true, "pts": [{"ll": [31.242, 121.4862], "main": true, "name": "洛克・外灘源（暖冬聖誕市集）", "tag": "4a", "pid": "day1-i4-p1"}, {"ll": [31.2385, 121.4885], "main": true, "name": "外灘萬國建築群（夜景）", "tag": "4b", "pid": "day1-i4-p2"}]}, {"id": "day1-i5", "n": 5, "time": "晚餐 · 市集前後", "name": "🍲 外灘／南京東路晚餐（3 選 1）", "multi": false, "pts": [{"ll": [31.236, 121.48], "main": true, "name": "老吉士酒家（外婆紅燒肉、心太軟）", "tag": "5a", "pid": "day1-i5-p1"}, {"ll": [31.2385, 121.4815], "main": false, "name": "滬西老弄堂麵館（蛤蜊豬肝麵、炸豬排）", "tag": "5b", "pid": "day1-i5-p2"}, {"ll": [31.2395, 121.486], "main": false, "name": "湊湊火鍋／海底撈（暖胃火鍋）", "tag": "5c", "pid": "day1-i5-p3"}]}]}, {"day": "day2", "color": "#b08568", "label": "Day 2 · 12/6", "hideInAll": false, "items": [{"id": "day2-i1", "n": 1, "time": "06:45 - 08:20", "name": "🏃 2026 上海馬拉松起跑應援", "multi": false, "pts": [{"ll": [31.2338, 121.4905], "main": true, "name": "外灘金牛廣場（馬拉松起跑應援點）", "tag": "1", "pid": "day2-i1-p1"}]}, {"id": "day2-i2", "n": 2, "time": "09:00 - 10:45", "name": "🎫 豫園門票＋1 小時大咖深度導覽 ➔ 快逛豫園老街", "multi": true, "pts": [{"ll": [31.2272, 121.492], "main": true, "name": "豫園（門票＋深度導覽）", "tag": "2a", "pid": "day2-i2-p1"}, {"ll": [31.2293, 121.487], "main": true, "name": "九曲橋・豫園老街（導覽後快逛）", "tag": "2b", "pid": "day2-i2-p2"}]}, {"id": "day2-i3", "n": 3, "time": "10:45 - 11:50", "name": "🥟 國際飯店集合＆快速早午餐（3 選 1）", "multi": false, "pts": [{"ll": [31.2364, 121.4663], "main": true, "name": "佳家湯包（黃河路店・現包鮮肉／蟹粉湯包）", "tag": "3a", "pid": "day2-i3-p1"}, {"ll": [31.2356, 121.467], "main": false, "name": "國際飯店西餅屋／周邊輕食（蝴蝶酥）", "tag": "3b", "pid": "day2-i3-p2"}, {"ll": [31.2337, 121.4795], "main": false, "name": "杏花樓（人民廣場周邊・出餐快速）", "tag": "3c", "pid": "day2-i3-p3"}]}, {"id": "day2-i4", "n": 4, "time": "12:00 - 17:30", "name": "🚤 朱家角古鎮景區半日遊 Local Tour", "multi": true, "pts": [{"ll": [31.2356, 121.467], "main": true, "name": "國際飯店（集合出發・返回解散）", "tag": "4a", "pid": "day2-i4-p1"}, {"ll": [31.11, 121.0535], "main": true, "name": "朱家角古鎮（漫遊＋遊船）", "tag": "4b", "pid": "day2-i4-p2"}]}, {"id": "day2-i5", "n": 5, "time": "17:30 - 19:00", "name": "🍲 人民廣場＆福州路晚餐（4 選 1）", "multi": false, "pts": [{"ll": [31.2347, 121.4765], "main": true, "name": "老正興菜館（福州路店・米其林一星百年本幫菜）", "tag": "5a", "pid": "day2-i5-p1"}, {"ll": [31.229, 121.4765], "main": false, "name": "小紹興（雲南南路・老字號白斬雞專門店）", "tag": "5b", "pid": "day2-i5-p2"}, {"ll": [31.2365, 121.474], "main": false, "name": "很久以前羊肉串（第一百貨店・人氣現烤羊肉串）", "tag": "5c", "pid": "day2-i5-p3"}, {"ll": [31.2343, 121.4812], "main": false, "name": "杏花樓（福州路總店・百年粵菜與港式茶點）", "tag": "5d", "pid": "day2-i5-p4"}]}, {"id": "day2-i6", "n": 6, "time": "19:00 - 21:30", "name": "📚 福州路文化街書店巡禮 ➔ 步行回飯店", "multi": true, "pts": [{"ll": [31.2345, 121.479], "main": true, "name": "上海書城（福州路 465 號・營業至 21:30）", "tag": "6a", "pid": "day2-i6-p1"}, {"ll": [31.2342, 121.4805], "main": false, "name": "上海外文書店（福州路 390 號・4 樓日文漫畫／二次元周邊）", "tag": "6b", "pid": "day2-i6-p2"}, {"ll": [31.2348, 121.4748], "main": false, "name": "百新書局（福州路 620 號・百年文具書店）", "tag": "6c", "pid": "day2-i6-p3"}, {"ll": [31.236, 121.4745], "main": false, "name": "振鼎雞（人民廣場／南京東路分店・宵夜加碼・選配）", "tag": "6d", "pid": "day2-i6-p4"}]}]}, {"day": "day3", "color": "#6f9482", "label": "Day 3 · 12/7", "hideInAll": false, "items": [{"id": "day3-i1", "n": 1, "time": "09:30 - 11:30", "name": "🚶 武康路老克勒特色 2 小時導覽 Citywalk", "multi": false, "pts": [{"ll": [31.2063, 121.4337], "main": true, "name": "武康路・武康大樓・梧桐老洋房", "tag": "1", "pid": "day3-i1-p1"}]}, {"id": "day3-i2", "n": 2, "time": "11:30 - 13:30", "name": "🍽️ 安福路／思南路周邊午餐＆小憩（3 選 1）", "multi": false, "pts": [{"ll": [31.209, 121.453], "main": true, "name": "建國 328 小館（米其林必比登家常本幫菜）", "tag": "2a", "pid": "day3-i2-p1"}, {"ll": [31.21, 121.4378], "main": false, "name": "LOKAL（武康庭熱門早午餐）", "tag": "2b", "pid": "day3-i2-p2"}, {"ll": [31.219, 121.47], "main": false, "name": "思南公館洋房餐廳（花園西餐／早午餐）", "tag": "2c", "pid": "day3-i2-p3"}]}, {"id": "day3-i3", "n": 3, "time": "13:30 - 17:00", "name": "🏛️ 思南路老克勒特色導覽半日遊（含復興公園自由行）", "multi": true, "pts": [{"ll": [31.2172, 121.4688], "main": true, "name": "思南公館（百年洋房群）", "tag": "3a", "pid": "day3-i3-p1"}, {"ll": [31.215, 121.4665], "main": true, "name": "復興公園（法式園林・自由行）", "tag": "3b", "pid": "day3-i3-p2"}]}, {"id": "day3-i4", "n": 4, "time": "17:30 - 18:30", "name": "🌉 前往北外灘濱江綠地", "multi": false, "pts": [{"ll": [31.2522, 121.501], "main": true, "name": "北外灘濱江綠地", "tag": "4", "pid": "day3-i4-p1"}]}, {"id": "day3-i5", "n": 5, "time": "18:50 - 21:00", "name": "🎭 上海・敘敦煌 沉浸式晚宴", "multi": false, "pts": [{"ll": [31.2535, 121.503], "main": true, "name": "上海・敘敦煌（沉浸式晚宴）", "tag": "5", "pid": "day3-i5-p1"}]}]}, {"day": "day4", "color": "#8577a0", "label": "Day 4 · 12/8", "hideInAll": false, "items": [{"id": "day4-i1", "n": 1, "time": "09:30 - 13:15", "name": "🎁 退房寄行李 ➔ 南京東路伴手禮採買", "multi": true, "pts": [{"ll": [31.2356, 121.467], "main": true, "name": "國際飯店西餅屋（蝴蝶酥）", "tag": "1a", "pid": "day4-i1-p1"}, {"ll": [31.2403, 121.4828], "main": true, "name": "沈大成（雙釀團、條頭糕）", "tag": "1b", "pid": "day4-i1-p2"}, {"ll": [31.2375, 121.4722], "main": true, "name": "第一食品商店（大白兔奶糖、五香豆）", "tag": "1c", "pid": "day4-i1-p3"}]}, {"id": "day4-i2", "n": 2, "time": "採買後 - 13:15", "name": "🥢 南京東路／人民廣場午餐（3 選 1）", "multi": false, "pts": [{"ll": [31.237, 121.4845], "main": true, "name": "大壺春（米其林推薦發麵生煎包）", "tag": "2a", "pid": "day4-i2-p1"}, {"ll": [31.2364, 121.4663], "main": false, "name": "佳家湯包（現包蟹粉湯包）", "tag": "2b", "pid": "day4-i2-p2"}, {"ll": [31.233, 121.4735], "main": false, "name": "小楊生煎（爆汁生煎包，快速趕飛機）", "tag": "2c", "pid": "day4-i2-p3"}]}, {"id": "day4-i3", "n": 3, "time": "13:15 - 16:15", "name": "✈️ 回飯店拿行李 ➔ 前往浦東機場 T1", "multi": true, "pts": [{"ll": [31.2395, 121.4845], "main": true, "name": "🏨 飯店取行李：如家精選酒店（上海外灘南京路步行街店）", "tag": "3a", "pid": "day4-i3-p1"}, {"ll": [31.1443, 121.8083], "main": true, "name": "✈️ 浦東國際機場 T1", "tag": "3b", "pid": "day4-i3-p2"}]}]}],
+        mapId: 'trip-map', cardId: 'trip-map-card', chipsId: 'route-chips', allLabel: '全部 4 天'
     });
-
-    var chipBox = document.getElementById('route-chips'), chips = {};
-    function show(day) {
-        var all = [];
-        DATA.forEach(function (d) {
-            var on = day === 'all' ? !d.hideInAll : day === d.day;
-            if (on) { map.addLayer(groups[d.day]); all = all.concat(bounds[d.day]); } else { map.removeLayer(groups[d.day]); }
-        });
-        map.fitBounds(L.latLngBounds(all).pad(0.18));
-        Object.keys(chips).forEach(function (k) {
-            var c = chips[k], active = k === day;
-            c.classList.toggle('active', active);
-            c.style.background = active ? (k === 'all' ? '#737980' : c.dataset.color) : '';
-        });
-    }
-    function addChip(key, text, color) {
-        var b = document.createElement('button');
-        b.type = 'button'; b.className = 'route-chip'; b.textContent = text; b.dataset.color = color || '';
-        b.onclick = function () { show(key); };
-        chipBox.appendChild(b); chips[key] = b;
-    }
-    addChip('all', '全部 4 天');
-    DATA.forEach(function (d) { addChip(d.day, d.label, d.color); });
-    show('all');
-
-    window.focusItem = function (id) {
-        var day = id.split('-')[0];
-        show(day);
-        document.getElementById('trip-map-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        (pins[id] || []).forEach(function (m) {
-            var el = m.getElement && m.getElement();
-            if (el) { var p = el.firstChild; p.classList.remove('pulse'); void p.offsetWidth; p.classList.add('pulse'); }
-        });
-    };
-    setTimeout(function () { map.invalidateSize(); }, 300);
-})();
-
 </script>
 
 </body>
